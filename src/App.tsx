@@ -26,6 +26,7 @@ import {
   modifierOrdreService,
   modifierTypeOrdre,
   restaurerSauvegarde,
+  supprimerMarche,
   supprimerOrdreService,
   supprimerTypeOrdre,
 } from './lib/firestoreService';
@@ -162,6 +163,21 @@ export default function App() {
     notify(
       'success',
       statut === 'Archive' ? `Marché ${updated.numero} archivé` : `Marché ${updated.numero} réactivé`,
+    );
+  };
+
+  const handleDeleteMarche = async (marche: Marche) => {
+    const deletedOrders = await supprimerMarche(WORKSPACE_ID, marche);
+    setMarches((prev) => prev.filter((m) => m.id !== marche.id));
+    if (deletedOrders > 0) {
+      setOrdres((prev) => prev.filter((o) => o.marcheId !== marche.id));
+    }
+    notify(
+      'success',
+      `Marché ${marche.numero} supprimé`,
+      deletedOrders > 0
+        ? `${deletedOrders} ordre(s) associé(s) supprimé(s).`
+        : 'Aucune renumérotation appliquée aux autres marchés.',
     );
   };
 
@@ -366,6 +382,7 @@ export default function App() {
                   compteurs={compteurs}
                   onUpdateMarche={handleUpdateMarche}
                   onChangeStatut={handleChangeStatutMarche}
+                  onDeleteMarche={handleDeleteMarche}
                   onNavigate={setActiveSection}
                 />
               )}

@@ -438,6 +438,31 @@ export async function changerStatutMarche(marche: Marche, statut: StatutMarche):
   }
 }
 
+export async function supprimerMarche(uid: string, marche: Marche): Promise<number> {
+  try {
+    const ordresSnap = await getDocs(
+      query(
+        collection(db, 'ordres_service'),
+        where('ownerId', '==', uid),
+        where('marcheId', '==', marche.id),
+        limit(500),
+      ),
+    );
+
+    const batch = writeBatch(db);
+    let deletedOrders = 0;
+    for (const d of ordresSnap.docs) {
+      batch.delete(d.ref);
+      deletedOrders += 1;
+    }
+    batch.delete(doc(db, 'marches', marche.id));
+    await batch.commit();
+    return deletedOrders;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `marches/${marche.id}`);
+  }
+}
+
 // ---------- Ordres de service (génération transactionnelle) ----------
 
 export async function creerOrdreService(

@@ -175,7 +175,7 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly(['nombreOrdres', 'updatedAt'])
         );
 
-      allow delete: if false;
+      allow delete: if isValidId(marcheId) && isWorkspaceDoc(existing().ownerId);
     }
 
     // --- /compteurs/{compteurId} ---

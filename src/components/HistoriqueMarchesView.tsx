@@ -6,6 +6,7 @@ import {
   FolderPlus,
   Pencil,
   Search,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -35,6 +36,7 @@ interface Props {
     },
   ) => Promise<void>;
   onChangeStatut: (marche: Marche, statut: StatutMarche) => Promise<void>;
+  onDeleteMarche: (marche: Marche) => Promise<void>;
   onNavigate: (section: NavSection) => void;
 }
 
@@ -44,6 +46,7 @@ export function HistoriqueMarchesView({
   compteurs,
   onUpdateMarche,
   onChangeStatut,
+  onDeleteMarche,
   onNavigate,
 }: Props) {
   const [filterNumero, setFilterNumero] = useState('');
@@ -55,6 +58,7 @@ export function HistoriqueMarchesView({
   const [consultMarche, setConsultMarche] = useState<Marche | null>(null);
   const [editMarche, setEditMarche] = useState<Marche | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<Marche | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Marche | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Formulaire modification
@@ -128,6 +132,18 @@ export function HistoriqueMarchesView({
       const next: StatutMarche = archiveTarget.statut === 'Actif' ? 'Archive' : 'Actif';
       await onChangeStatut(archiveTarget, next);
       setArchiveTarget(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setBusy(true);
+    try {
+      await onDeleteMarche(deleteTarget);
+      if (consultMarche?.id === deleteTarget.id) setConsultMarche(null);
+      setDeleteTarget(null);
     } finally {
       setBusy(false);
     }
@@ -340,6 +356,15 @@ export function HistoriqueMarchesView({
                           ) : (
                             <ArchiveRestore className="w-4 h-4" />
                           )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(m)}
+                          title="Supprimer"
+                          aria-label={`Supprimer le marché ${m.numero}`}
+                          className="p-1.5 text-slate-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </td>
@@ -623,6 +648,22 @@ export function HistoriqueMarchesView({
         busy={busy}
         onConfirm={handleConfirmArchive}
         onCancel={() => setArchiveTarget(null)}
+      />
+
+      {/* Confirmation suppression */}
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Supprimer ce marché ?"
+        description={
+          deleteTarget && deleteTarget.nombreOrdres > 0
+            ? `Le marché ${deleteTarget.numero} et ses ${deleteTarget.nombreOrdres} ordre(s) de service associé(s) seront définitivement supprimés. Les compteurs de séquence restent conservés afin d'éviter toute réutilisation de numéros déjà attribués.`
+            : `Le marché ${deleteTarget?.numero} sera définitivement supprimé de la base de données.`
+        }
+        confirmLabel="Supprimer définitivement"
+        variant="danger"
+        busy={busy}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
       />
     </div>
   );
