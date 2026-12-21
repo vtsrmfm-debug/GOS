@@ -1,0 +1,300 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global hardened helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function workspaceOwnerId() {
+      return 'workspace_principal';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidYear(year) {
+      return year is int && year >= 2000 && year <= 2100;
+    }
+
+    function isWorkspaceDoc(ownerId) {
+      return ownerId == workspaceOwnerId();
+    }
+
+    // --- Entity Validation Blueprints (no resource/diff references!) ---
+    function isValidMarche(data) {
+      return data.keys().hasAll([
+          'ownerId', 'numero', 'numeroBase', 'intitule', 'titulaire',
+          'typeMarche', 'delaiExecution', 'annee', 'statut', 'nombreOrdres',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'numero', 'numeroBase', 'intitule', 'titulaire',
+          'typeMarche', 'delaiExecution', 'annee', 'statut', 'nombreOrdres',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == workspaceOwnerId()
+        && data.numero is string && data.numero.size() >= 1 && data.numero.size() <= 40
+        && data.numeroBase is string && data.numeroBase.size() >= 1 && data.numeroBase.size() <= 30
+        && data.intitule is string && data.intitule.size() >= 2 && data.intitule.size() <= 200
+        && data.titulaire is string && data.titulaire.size() >= 2 && data.titulaire.size() <= 150
+        && data.typeMarche is string && data.typeMarche in ['Simple', 'Cadre']
+        && data.delaiExecution is string && data.delaiExecution.size() >= 1 && data.delaiExecution.size() <= 80
+        && isValidYear(data.annee)
+        && data.statut is string && data.statut in ['Actif', 'Archive']
+        && data.nombreOrdres is int && data.nombreOrdres >= 0 && data.nombreOrdres <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompteur(data) {
+      return data.keys().hasAll([
+          'ownerId', 'marcheId', 'marcheNumero', 'marcheNumeroBase',
+          'annee', 'dernierNumero', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'marcheId', 'marcheNumero', 'marcheNumeroBase',
+          'annee', 'dernierNumero', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == workspaceOwnerId()
+        && data.marcheId is string && isValidId(data.marcheId)
+        && data.marcheNumero is string && data.marcheNumero.size() >= 1 && data.marcheNumero.size() <= 40
+        && data.marcheNumeroBase is string && data.marcheNumeroBase.size() >= 1 && data.marcheNumeroBase.size() <= 30
+        && isValidYear(data.annee)
+        && data.dernierNumero is int && data.dernierNumero >= 1 && data.dernierNumero <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrdreService(data) {
+      return data.keys().hasAll([
+          'ownerId', 'marcheId', 'marcheNumero', 'marcheNumeroBase', 'marcheIntitule',
+          'numeroSequence', 'numeroComplet', 'typeCode', 'typeLibelle',
+          'dateOrdre', 'annee', 'observation', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'marcheId', 'marcheNumero', 'marcheNumeroBase', 'marcheIntitule',
+          'numeroSequence', 'numeroComplet', 'typeCode', 'typeLibelle',
+          'dateOrdre', 'annee', 'observation', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == workspaceOwnerId()
+        && data.marcheId is string && isValidId(data.marcheId)
+        && data.marcheNumero is string && data.marcheNumero.size() >= 1 && data.marcheNumero.size() <= 40
+        && data.marcheNumeroBase is string && data.marcheNumeroBase.size() >= 1 && data.marcheNumeroBase.size() <= 30
+        && data.marcheIntitule is string && data.marcheIntitule.size() >= 2 && data.marcheIntitule.size() <= 200
+        && data.numeroSequence is int && data.numeroSequence >= 1 && data.numeroSequence <= 1000000
+        && data.numeroComplet is string && data.numeroComplet.size() >= 3 && data.numeroComplet.size() <= 80
+        && data.typeCode is string && data.typeCode.size() >= 1 && data.typeCode.size() <= 20
+        && data.typeLibelle is string && data.typeLibelle.size() >= 2 && data.typeLibelle.size() <= 120
+        && data.dateOrdre is string && data.dateOrdre.size() == 10 && data.dateOrdre.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && isValidYear(data.annee)
+        && data.dateOrdre.matches('^' + string(data.annee) + '-\\d{2}-\\d{2}$')
+        && data.observation is string && data.observation.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidParametres(data) {
+      return data.keys().hasAll([
+          'ownerId', 'nomOrganisme', 'formatNumerotation', 'remiseAZeroAnnuelle', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'nomOrganisme', 'formatNumerotation', 'remiseAZeroAnnuelle', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == workspaceOwnerId()
+        && data.nomOrganisme is string && data.nomOrganisme.size() >= 2 && data.nomOrganisme.size() <= 150
+        && data.formatNumerotation is string && data.formatNumerotation.size() >= 5 && data.formatNumerotation.size() <= 60
+        && data.remiseAZeroAnnuelle is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTypeOrdre(data) {
+      return data.keys().hasAll([
+          'ownerId', 'code', 'libelle', 'actif', 'estSysteme', 'ordreAffichage',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'code', 'libelle', 'actif', 'estSysteme', 'ordreAffichage',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == workspaceOwnerId()
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 20
+        && data.libelle is string && data.libelle.size() >= 2 && data.libelle.size() <= 120
+        && data.actif is bool
+        && data.estSysteme is bool
+        && data.ordreAffichage is int && data.ordreAffichage >= 0 && data.ordreAffichage <= 999
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- /marches/{marcheId} ---
+    match /marches/{marcheId} {
+      // Allow checking existence (resource == null) inside transactions to prevent duplicate markets
+      allow get: if isValidId(marcheId) && (resource == null || isWorkspaceDoc(existing().ownerId));
+      allow list: if isWorkspaceDoc(existing().ownerId);
+
+      allow create: if isValidId(marcheId)
+        && isValidMarche(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().statut == 'Actif';
+
+      allow update: if isValidId(marcheId)
+        && isValidMarche(incoming())
+        && isWorkspaceDoc(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().annee == existing().annee
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Modifier les informations du marché (numéro verrouillé si des ordres existent)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'numero', 'numeroBase', 'intitule', 'titulaire', 'typeMarche', 'delaiExecution', 'updatedAt'
+            ])
+            && (
+              existing().nombreOrdres == 0
+              || (incoming().numero == existing().numero && incoming().numeroBase == existing().numeroBase)
+            )
+          )
+          ||
+          // Action 2: Archiver / Réactiver le marché
+          incoming().diff(existing()).affectedKeys().hasOnly(['statut', 'updatedAt'])
+          ||
+          // Action 3: Synchronisation atomique du nombre d'ordres
+          incoming().diff(existing()).affectedKeys().hasOnly(['nombreOrdres', 'updatedAt'])
+        );
+
+      allow delete: if false;
+    }
+
+    // --- /compteurs/{compteurId} ---
+    match /compteurs/{compteurId} {
+      allow get: if isValidId(compteurId) && (resource == null || isWorkspaceDoc(existing().ownerId));
+      allow list: if isWorkspaceDoc(existing().ownerId);
+
+      allow create: if isValidId(compteurId)
+        && isValidCompteur(incoming())
+        && incoming().updatedAt == request.time
+        && compteurId == incoming().marcheId + '_' + string(incoming().annee)
+        && existsAfter(/databases/$(database)/documents/marches/$(incoming().marcheId))
+        && isWorkspaceDoc(getAfter(/databases/$(database)/documents/marches/$(incoming().marcheId)).data.ownerId);
+
+      allow update: if isValidId(compteurId)
+        && isValidCompteur(incoming())
+        && isWorkspaceDoc(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().marcheId == existing().marcheId
+        && incoming().annee == existing().annee
+        && incoming().dernierNumero >= existing().dernierNumero
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'dernierNumero', 'marcheNumero', 'marcheNumeroBase', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- /ordres_service/{ordreId} ---
+    match /ordres_service/{ordreId} {
+      allow get: if isValidId(ordreId) && (resource == null || isWorkspaceDoc(existing().ownerId));
+      allow list: if isWorkspaceDoc(existing().ownerId);
+
+      allow create: if isValidId(ordreId)
+        && isValidOrdreService(incoming())
+        && ordreId == incoming().marcheId + '_' + string(incoming().annee) + '_' + string(incoming().numeroSequence)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/marches/$(incoming().marcheId))
+        && isWorkspaceDoc(get(/databases/$(database)/documents/marches/$(incoming().marcheId)).data.ownerId)
+        && existsAfter(/databases/$(database)/documents/compteurs/$(incoming().marcheId + '_' + string(incoming().annee)))
+        && getAfter(/databases/$(database)/documents/compteurs/$(incoming().marcheId + '_' + string(incoming().annee))).data.dernierNumero >= incoming().numeroSequence;
+
+      allow update: if isValidId(ordreId)
+        && isValidOrdreService(incoming())
+        && isWorkspaceDoc(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().marcheId == existing().marcheId
+        && incoming().numeroSequence == existing().numeroSequence
+        && incoming().numeroComplet == existing().numeroComplet
+        && incoming().annee == existing().annee
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Modifier type, date (même année garantie par isValidOrdreService) ou observation sans renuméroter
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'typeCode', 'typeLibelle', 'dateOrdre', 'observation', 'updatedAt'
+          ])
+          ||
+          // Action 2: Mettre à jour le libellé/numéro du marché reflété
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'marcheNumero', 'marcheNumeroBase', 'marcheIntitule', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(ordreId) && isWorkspaceDoc(existing().ownerId);
+    }
+
+    // --- /parametres/{userId} ---
+    match /parametres/{userId} {
+      allow get: if isValidId(userId) && userId == workspaceOwnerId() && (resource == null || isWorkspaceDoc(existing().ownerId));
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && userId == workspaceOwnerId()
+        && isValidParametres(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && userId == workspaceOwnerId()
+        && isValidParametres(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nomOrganisme', 'formatNumerotation', 'remiseAZeroAnnuelle', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // --- /parametres/{userId}/types_ordres/{typeId} ---
+      match /types_ordres/{typeId} {
+        allow get: if isValidId(userId) && isValidId(typeId) && userId == workspaceOwnerId() && (resource == null || isWorkspaceDoc(existing().ownerId));
+        allow list: if isValidId(userId) && userId == workspaceOwnerId();
+
+        allow create: if isValidId(userId)
+          && isValidId(typeId)
+          && userId == workspaceOwnerId()
+          && isValidTypeOrdre(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(typeId)
+          && userId == workspaceOwnerId()
+          && isValidTypeOrdre(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().estSysteme == existing().estSysteme
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'libelle', 'actif', 'ordreAffichage', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId)
+          && isValidId(typeId)
+          && userId == workspaceOwnerId()
+          && existing().estSysteme == false;
+      }
+    }
+  }
+}

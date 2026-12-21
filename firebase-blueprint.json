@@ -1,0 +1,334 @@
+{
+  "entities": {
+    "Marche": {
+      "title": "Marché",
+      "description": "Marché public ou privé disposant de sa propre séquence de numérotation d'ordres de service.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Identifiant Firebase Auth du propriétaire de l'espace de travail.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "numero": {
+          "type": "string",
+          "description": "Numéro complet du marché saisi par l'utilisateur (ex: 15/2026).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "numeroBase": {
+          "type": "string",
+          "description": "Identifiant court du marché intégré dans le numéro d'ordre (ex: 15).",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "intitule": {
+          "type": "string",
+          "description": "Intitulé ou objet du marché.",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "titulaire": {
+          "type": "string",
+          "description": "Fournisseur ou entreprise titulaire du marché.",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "typeMarche": {
+          "type": "string",
+          "description": "Catégorie du marché.",
+          "enum": ["Simple", "Cadre"]
+        },
+        "delaiExecution": {
+          "type": "string",
+          "description": "Délai d'exécution contractuel du marché.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "annee": {
+          "type": "number",
+          "description": "Année d'exercice du marché (2000 à 2100)."
+        },
+        "statut": {
+          "type": "string",
+          "description": "Statut opérationnel du marché.",
+          "enum": ["Actif", "Archive"]
+        },
+        "nombreOrdres": {
+          "type": "number",
+          "description": "Nombre d'ordres de service actuellement associés au marché."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de dernière mise à jour."
+        }
+      },
+      "required": [
+        "ownerId",
+        "numero",
+        "numeroBase",
+        "intitule",
+        "titulaire",
+        "typeMarche",
+        "delaiExecution",
+        "annee",
+        "statut",
+        "nombreOrdres",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Compteur": {
+      "title": "Compteur de numérotation",
+      "description": "Compteur séquentiel strictement croissant par marché et par année.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "marcheId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "marcheNumero": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "marcheNumeroBase": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "annee": {
+          "type": "number"
+        },
+        "dernierNumero": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "marcheId",
+        "marcheNumero",
+        "marcheNumeroBase",
+        "annee",
+        "dernierNumero",
+        "updatedAt"
+      ]
+    },
+    "OrdreService": {
+      "title": "Ordre de service",
+      "description": "Ordre de service numéroté automatiquement selon le format D/N°/N° marché/ANNÉE.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "marcheId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "marcheNumero": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "marcheNumeroBase": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "marcheIntitule": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "numeroSequence": {
+          "type": "number"
+        },
+        "numeroComplet": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "typeCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "typeLibelle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "dateOrdre": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "annee": {
+          "type": "number"
+        },
+        "observation": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "marcheId",
+        "marcheNumero",
+        "marcheNumeroBase",
+        "marcheIntitule",
+        "numeroSequence",
+        "numeroComplet",
+        "typeCode",
+        "typeLibelle",
+        "dateOrdre",
+        "annee",
+        "observation",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Parametres": {
+      "title": "Paramètres généraux",
+      "description": "Configuration de l'organisme, du format de numérotation et de la remise à zéro annuelle.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nomOrganisme": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "formatNumerotation": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 60
+        },
+        "remiseAZeroAnnuelle": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "nomOrganisme",
+        "formatNumerotation",
+        "remiseAZeroAnnuelle",
+        "updatedAt"
+      ]
+    },
+    "TypeOrdre": {
+      "title": "Type d'ordre de service",
+      "description": "Catégorie configurable d'ordre de service (OCG, OCP, OR, OA, ON, AUTRE ou personnalisé).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "libelle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "actif": {
+          "type": "boolean"
+        },
+        "estSysteme": {
+          "type": "boolean"
+        },
+        "ordreAffichage": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "code",
+        "libelle",
+        "actif",
+        "estSysteme",
+        "ordreAffichage",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/marches/{marcheId}": {
+      "schema": { "$ref": "#/entities/Marche" },
+      "description": "Collection principale des marchés publics et privés."
+    },
+    "/compteurs/{compteurId}": {
+      "schema": { "$ref": "#/entities/Compteur" },
+      "description": "Compteurs transactionnels indépendants par marché et par année."
+    },
+    "/ordres_service/{ordreId}": {
+      "schema": { "$ref": "#/entities/OrdreService" },
+      "description": "Collection principale des ordres de service numérotés automatiquement."
+    },
+    "/parametres/{userId}": {
+      "schema": { "$ref": "#/entities/Parametres" },
+      "description": "Paramètres généraux de l'application propres à chaque utilisateur authentifié."
+    },
+    "/parametres/{userId}/types_ordres/{typeId}": {
+      "schema": { "$ref": "#/entities/TypeOrdre" },
+      "description": "Catalogue configurable des types d'ordres de service rattaché aux paramètres."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Registre OS — Gestion des ordres de service",
+  "description": "Application web professionnelle de gestion des marchés et de numérotation automatique, chronologique et transactionnelle des ordres de service (D/N°/N° marché/ANNÉE).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
